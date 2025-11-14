@@ -6,106 +6,113 @@
   <img src="images/teaser_go2.gif" width="32%">
 </p>
 
-This framework provides a suite of motion imitation methods for training motion controllers. This codebase is designed to be clean and lightweight, with minimal dependencies. A more detailed overview of MimicKit is available in the [Starter Guide](https://arxiv.org/abs/2510.13794). This codebase includes implementations of:
+该框架提供了一整套用于训练动作控制器的动作模仿方法。代码库追求干净、轻量，并尽量减少依赖。关于 MimicKit 的更详细介绍可参考[入门指南](https://arxiv.org/abs/2510.13794)。当前实现涵盖：
 - [DeepMimic](https://xbpeng.github.io/projects/DeepMimic/index.html)
 - [AMP](https://xbpeng.github.io/projects/AMP/index.html)
 - [ASE](https://xbpeng.github.io/projects/ASE/index.html)
 - [ADD](https://xbpeng.github.io/projects/ADD/index.html)
 
-We also include the following RL algorithms:
+同时包含以下强化学习算法：
 - [PPO](https://arxiv.org/abs/1707.06347)
 - [AWR](https://xbpeng.github.io/projects/AWR/index.html)
 
 ---
 
-## Installation
+## 安装
 
-Install IsaacGym: https://developer.nvidia.com/isaac-gym
+安装 IsaacGym： https://developer.nvidia.com/isaac-gym
 
-Install requirements:
+安装依赖：
 ```
 pip install -r requirements.txt
 ```
-Download assets and motion data from [here](https://1sfu-my.sharepoint.com/:u:/g/personal/xbpeng_sfu_ca/EclKq9pwdOBAl-17SogfMW0Bved4sodZBQ_5eZCiz9O--w?e=bqXBaa), then extract the contents into [`data/`](data/).
+从[这里](https://1sfu-my.sharepoint.com/:u:/g/personal/xbpeng_sfu_ca/EclKq9pwdOBAl-17SogfMW0Bved4sodZBQ_5eZCiz9O--w?e=bqXBaa)下载资源与动作数据，并解压至 `data/`。
 
 ---
 
-## Training
+## 训练
 
-To train a model, run the following command:
+训练模型示例命令：
 ```
 python mimickit/run.py --mode train --num_envs 4096 --env_config data/envs/deepmimic_humanoid_env.yaml --agent_config data/agents/deepmimic_humanoid_ppo_agent.yaml --visualize true --log_file output/log.txt --out_model_file output/model.pt
 ```
-- `--mode` selects either `train` or `test` mode.
-- `--num_envs` specifies the number of parallel environments used for simulation.
-- `--env_config` specifies the configuration file for the environment.
-- `--agent_config` specifies configuration file for the agent.
-- `--visualize` enables visualization. Rendering should be disabled for faster training.
-- `--log_file` specifies the output log file, which will keep track of statistics during training.
-- `--out_model_file` specifies the output model file, which contains the model parameters.
-- `--logger` specifies the logger used to record training stats. The options are TensorBoard `tb` or `wandb`.
+- `--mode`：选择 `train` 或 `test`。
+- `--num_envs`：并行仿真环境数量。
+- `--env_config`：环境配置文件。
+- `--agent_config`：智能体配置文件。
+- `--visualize`：是否开启可视化。为加速训练，建议关闭渲染。
+- `--log_file`：记录训练统计的输出日志。
+- `--out_model_file`：保存模型参数的输出文件。
+- `--logger`：训练统计记录器，可选 TensorBoard `tb` 或 `wandb`。
 
-Instead of specifying all arguments through the command line, arguments can also be loaded from an `arg_file`:
+也可以通过 `arg_file` 加载参数而非逐项传入命令行：
 ```
 python mimickit/run.py --arg_file args/deepmimic_humanoid_ppo_args.txt --visualize true
 ```
-The arguments in `arg_file` are treated the same as command line arguments. Arguments for all algorithms are provided in [`args/`](args/).
+`arg_file` 中的参数与命令行参数完全等价。所有算法的参数文件位于 `args/`。
 
+---
 
-## Testing
+## 测试
 
-To test a model, run the following command:
+测试模型示例命令：
 ```
 python mimickit/run.py --arg_file args/deepmimic_humanoid_ppo_args.txt --num_envs 4 --visualize true --mode test --model_file data/models/deepmimic_humanoid_spinkick_model.pt
 ```
-- `--model_file` specifies the `.pt` file that contains the parameters of the trained model. Pretrained models are available in [`data/models/`](data/models/), and the corresponding training log files are available in [`data/logs/`](data/logs/).
+- `--model_file`：包含已训练模型参数的 `.pt` 文件。`data/models/` 提供预训练模型，对应训练日志位于 `data/logs/`。
 
+---
 
-## Distributed Training
+## 分布式训练
 
-To use distributed training with multi-CPU or multi-GPU:
+在多 CPU 或多 GPU 上进行分布式训练：
 ```
 python mimickit/run.py --arg_file args/deepmimic_humanoid_ppo_args.txt --num_workers 2 --device cuda:0
 ```
-- `--num_workers` specifies the number of worker processes used to parallelize training. 
-- `--device` specifies the device used for training, which can be `cpu` or `cuda:0`. When training with multiple GPUs, the number of worker processes used to parallelize training must be less than or equal to the number of GPUs available on the system.
+- `--num_workers`：并行训练的工作进程数。
+- `--device`：训练所用设备，可为 `cpu` 或 `cuda:0`。多 GPU 训练时，工作进程数应不超过可用 GPU 数量。
 
-## Visualizing Training Logs
+---
 
-When using the TensorBoard logger during training, a TensorBoard `events` file will be saved in the same output directory as the log file. The log can be viewed with:
+## 训练日志可视化
+
+训练期间若使用 TensorBoard 记录器，会在日志目录生成 TensorBoard `events` 文件，可通过以下命令查看：
 ```
 tensorboard --logdir=output/ --port=6006 --samples_per_plugin scalars=999999
 ```
-The output log `.txt` file can also be plotted using the plotting script [`plot_log.py`](tools/plot_log/plot_log.py).
+输出的 `.txt` 日志亦可使用脚本 `tools/plot_log/plot_log.py` 绘制。
 
 ---
 
-## Motion Data
-Motion data is stored in [`data/motions/`](data/motions/). The `motion_file` field in the environment configuration file can be used to specify the reference motion clip. In addition to imitating individual motion clips, `motion_file` can also specify a dataset file, located in [`data/datasets/`](data/datasets/), which will train a model to imitate a dataset containing multiple motion clips.
+## 动作数据
 
-The `view_motion` environment can be used to visualize motion clips:
+动作数据位于 `data/motions/`。环境配置文件中的 `motion_file` 字段可指定参考动作片段。除了模仿单个片段，也可以指定 `data/datasets/` 中的数据集文件，从而训练一个模仿多段动作的数据集。
+
+`view_motion` 环境可用于可视化动作片段：
 ```
 python mimickit/run.py --mode test --arg_file args/view_motion_humanoid_args.txt --visualize true
 ```
-
-Motion clips are represented by the `Motion` class implemented in [`motion.py`](mimickit/anim/motion.py). Each motion clip is stored in a `.pkl` file. Each frame in a motion specifies the pose of the character according to
+动作片段由 `mimickit/anim/motion.py` 中的 `Motion` 类表示，并存储在 `.pkl` 文件。每一帧描述角色姿态：
 ```
 [root position (3D), root rotation (3D), joint rotations]
 ```
-where 3D rotations are specified using 3D exponential maps. Joint rotations are recorded in the order that the joints are specified in the `.xml` file (i.e. depth-first traversal of the kinematic tree). For example, in the case of [`humanoid.xml`](data/assets/humanoid/humanoid.xml), each frame is represented as
+其中 3D 旋转使用三维指数映射表示。关节旋转按照 `.xml` 文件（即运动学树的深度优先遍历）中的关节顺序记录。例如在 `data/assets/humanoid/humanoid.xml` 中，每帧包含：
 ```
 [root position (3D), root rotation (3D), abdomen (3D), neck (3D), right_shoulder (3D), right_elbow (1D), left_shoulder (3D), left_elbow (1D), right_hip (3D), right_knee (1D), right_ankle (3D), left_hip (3D), left_knee (1D), left_ankle (3D)]
 ```
-The rotations of 3D joints are represented using 3D exponential maps, and the rotations of 1D joints are represented using 1D rotation angles.
-
-
-## Motion Retargeting
-Motion retargeting can be done using [GMR](https://github.com/YanjieZe/GMR). A script to convert GMR files to the MimicKit format is available in [`tools/gmr_to_mimickit/`](tools/gmr_to_mimickit/).
+3D 关节使用三维指数映射，1D 关节使用单维旋转角度。
 
 ---
 
-## Citation
-If you find this codebase helpful, please cite:
+## 动作重定向
+
+可以使用 [GMR](https://github.com/YanjieZe/GMR) 执行动作重定向，`tools/gmr_to_mimickit/` 提供将 GMR 文件转换为 MimicKit 格式的脚本。
+
+---
+
+## 引用
+
+如果本代码库对你有所帮助，请引用：
 ```
 @misc{
       MimicKitPeng2025,
@@ -118,7 +125,7 @@ If you find this codebase helpful, please cite:
       url={https://arxiv.org/abs/2510.13794}, 
 }
 ```
-Please also consider citing the relevant papers:
+也欢迎引用相关论文：
 ```
 @article{
 	2018-TOG-deepMimic,

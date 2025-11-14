@@ -1,7 +1,26 @@
+# ============================================
+# AMP G1 训练参数配置文件
+# ============================================
+# 使用方法: python mimickit/run.py --arg_file args/amp_g1_args.txt --mode train --visualize true
+# 
+# 训练舞蹈动作时，请确保：
+# 1. data/motions/g1/ 目录下有重定向后的舞蹈动作文件(.pkl格式)
+# 2. 在 amp_g1_env.yaml 中修改 motion_file 指向你的舞蹈动作文件
+# 3. 根据舞蹈动作特点调整奖励权重和关键身体部位
+# ============================================
+
 --num_envs 4096
+# 并行环境数量，数值越大训练越快，但需要更多GPU内存
+# 4096是推荐的训练数量，如果显存不足可以降低到2048或1024
 
 --env_config data/envs/amp_g1_env.yaml
+# 环境配置文件路径，定义了G1机器人的物理环境、动作数据、奖励函数等
+
 --agent_config data/agents/amp_g1_agent.yaml
+# 智能体配置文件路径，定义了AMP算法的网络结构、学习率、PPO超参数等
 
 --log_file output/log.txt
+# 训练日志文件路径，记录训练过程中的统计信息（奖励、损失等）
+
 --out_model_file output/model.pt
+# 输出模型文件路径，训练完成后保存的模型参数文件

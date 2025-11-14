@@ -1,48 +1,145 @@
-env_name: "amp"
+# ============================================
+# AMP G1 环境配置文件
+# ============================================
+# 此文件定义了G1机器人在AMP训练中的环境设置
+# 包括：角色模型、动作数据、奖励函数、物理引擎参数等
+# ============================================
+
+env_name: "amp"  # 环境类型：AMP (Adversarial Motion Priors)
 
 env:
+    # ========== 角色模型设置 ==========
     char_file: "data/assets/g1/g1.xml"
+    # G1机器人的URDF/XML模型文件路径，定义了机器人的骨骼结构和物理属性
+    
     camera_mode: "track"
+    # 相机模式："track"表示相机跟随角色，"fixed"表示固定视角
 
+    # ========== 观测空间设置 ==========
     episode_length: 10.0 # seconds
+    # 每个训练回合的最大时长（秒），超过此时长会自动重置环境
+    
     global_obs: True
+    # 是否使用全局坐标系观测（True）还是局部坐标系观测（False）
+    # True: 观测包含全局位置信息，适合需要空间定位的任务
+    # False: 观测相对于角色自身，更关注相对运动
+    
     root_height_obs: True
+    # 是否在观测中包含根节点（躯干）的高度信息
+    
     pose_termination: False
+    # 是否根据姿态错误终止回合（通常设为False，让AMP鉴别器处理）
+    
     enable_phase_obs: False
+    # 是否启用相位观测（动作的进度信息），AMP通常不需要
+    
     enable_tar_obs: False
+    # 是否启用目标观测（用于目标导向的任务）
+    
     num_disc_obs_steps: 10
+    # AMP鉴别器使用的历史观测步数，用于判断动作是否真实
+    # 数值越大，鉴别器能看到更长的动作序列，但计算量也更大
+    
     rand_reset: True
+    # 是否随机重置角色初始位置和姿态，增加训练多样性
+    
     zero_center_action: True
+    # 是否将动作空间中心化（减去均值），有助于训练稳定性
 
+    # ========== 参考角色设置 ==========
     ref_char_offset: [2.0, 0.0, 0.0] # m
+    # 参考角色（播放参考动作的角色）相对于训练角色的偏移量 [x, y, z]
+    # [2.0, 0.0, 0.0] 表示参考角色在训练角色前方2米处
+    
     init_pose: [0, 0, 0.8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.57, 0, 0, 0, 0, 0, 0, 1.57, 0, 0, 0]
+    # 初始姿态：前3个是根位置[x, y, z]，接下来3个是根旋转[roll, pitch, yaw]（指数映射）
+    # 后面是各关节的旋转角度（弧度）
+    # 0.8是初始高度（米），1.57约等于90度（手臂初始角度）
 
+    # ========== 终止条件设置 ==========
     enable_early_termination: True
+    # 是否启用提前终止（角色摔倒时提前结束回合）
+    
     termination_height: 0.3
+    # 终止高度阈值（米），角色根节点低于此高度时终止回合
+    # 对于G1机器人，0.3米表示基本倒地
+    
+    # ========== 关键身体部位设置 ==========
     key_bodies: ["left_ankle_roll_link", "right_ankle_roll_link", "head_link", "left_wrist_yaw_link", "right_wrist_yaw_link"]
+    # 关键身体部位列表，这些部位的位置会被用于奖励计算
+    # 对于舞蹈动作，通常包括：脚踝、头部、手腕等关键部位
+    # 可以根据舞蹈动作特点调整，例如强调手部动作时可以添加更多手部关节
+    
     contact_bodies: ["left_knee_link", "left_ankle_pitch_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_pitch_link", "right_ankle_roll_link"]
+    # 接触检测的身体部位，用于判断哪些部位可能接触地面
+    # 对于站立舞蹈，主要是脚部和膝盖
+    # 对于包含地面动作的舞蹈（如侧手翻），需要添加手部关节：
     #contact_bodies: ["left_knee_link", "left_ankle_pitch_link", "left_ankle_roll_link", "right_knee_link", "right_ankle_pitch_link", "right_ankle_roll_link", "left_elbow_link", "left_wrist_roll_link", "left_wrist_pitch_link", "left_wrist_yaw_link", "right_elbow_link", "right_wrist_roll_link", "right_wrist_pitch_link", "right_wrist_yaw_link"] # cartwheel
     
+    # ========== 动作数据设置 ==========
     motion_file: "data/motions/g1/g1_walk.pkl"
+    # 【重要】参考动作文件路径，训练舞蹈动作时请修改为你的舞蹈动作文件
+    # 例如：motion_file: "data/motions/g1/g1_dance.pkl"
+    # 支持单个.pkl文件或数据集.yaml文件（包含多个动作文件）
+    # 动作文件格式：.pkl文件，包含frames（每帧姿态）、fps（帧率）、loop_mode（循环模式）
 
+    # ========== 奖励权重设置 ==========
+    # 这些权重控制不同奖励项的贡献，总和通常为1.0
     reward_pose_w: 0.5
+    # 姿态奖励权重：鼓励关节角度与参考动作一致（最重要，通常占最大权重）
+    
     reward_vel_w: 0.1
+    # 速度奖励权重：鼓励关节角速度与参考动作一致
+    
     reward_root_pose_w: 0.15
+    # 根节点姿态奖励权重：鼓励躯干位置和旋转与参考动作一致
+    
     reward_root_vel_w: 0.1
+    # 根节点速度奖励权重：鼓励躯干速度与参考动作一致
+    
     reward_key_pos_w: 0.15
+    # 关键部位位置奖励权重：鼓励关键身体部位（如手脚）位置与参考动作一致
+    # 对于舞蹈动作，这个权重很重要，可以适当提高以强调手部动作
 
+    # ========== 奖励缩放系数 ==========
+    # 这些系数用于调整奖励的数值范围，使训练更稳定
     reward_pose_scale: 0.25
+    # 姿态奖励缩放系数，较小的值使奖励更平滑
+    
     reward_vel_scale: 0.01
+    # 速度奖励缩放系数
+    
     reward_root_pose_scale: 5.0
+    # 根节点姿态奖励缩放系数，较大的值强调根节点对齐
+    
     reward_root_vel_scale: 1.0
+    # 根节点速度奖励缩放系数
+    
     reward_key_pos_scale: 10.0
+    # 关键部位位置奖励缩放系数，较大的值强调关键部位对齐
+    # 对于舞蹈动作，可以适当提高以强调手部和脚部的精确位置
 
 
+# ========== 物理引擎设置 ==========
 engine:
     engine_name: "isaac_gym"
+    # 使用的物理引擎：Isaac Gym（NVIDIA的GPU加速物理仿真引擎）
     
     control_mode: "pos"
+    # 控制模式："pos"位置控制（直接控制关节目标角度）
+    # 其他选项："torque"力矩控制（需要更精细的调参）
+    
     control_freq: 30
+    # 控制频率：30 Hz，即每秒发送30次控制命令
+    
     sim_freq: 60
+    # 仿真频率：60 Hz，即物理引擎每秒更新60次
+    
     sim_substeps: 2 # 120 Hz
+    # 仿真子步数：每个控制步内进行2次物理更新
+    # 实际物理更新频率 = sim_freq * sim_substeps = 60 * 2 = 120 Hz
+    # 更高的更新频率使仿真更稳定，但计算量更大
+    
     env_spacing: 5
+    # 环境间距：并行环境中每个环境实例之间的间距（米）
+    # 用于避免多个环境中的角色相互碰撞
